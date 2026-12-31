@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}{{ show.title }} — {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="serial-hero">
+  <div class="serial-hero-bg" style="background-image: url('{{ show.poster }}')"></div>
+  <div class="serial-hero-overlay"></div>
+  <div class="serial-hero-content">
+    <a href="/" class="back-link">← Voltar ao início</a>
+    <h1 class="serial-title">{{ show.title }}</h1>
+    <p class="serial-meta">{{ show.episodes_count }} episódios · {{ show.seasons | length }} temporada(s)</p>
+    {% if show.episodes %}
+    <a href="{{ show.episodes[0].watch_url }}" class="btn btn-primary">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>
+      Assistir desde o início
+    </a>
+    {% endif %}
+  </div>
+</section>
+
+<section class="episodes-section">
+  <div class="season-tabs">
+    {% for s in show.seasons %}
+    <button class="season-tab {% if loop.first %}active{% endif %}" data-season="{{ s }}" type="button">
+      Temporada {{ s }}
+    </button>
+    {% endfor %}
+  </div>
+
+  {% for season_num, eps in show.seasons_data.items() %}
+  <div class="episodes-list" data-season-list="{{ season_num }}" {% if not loop.first %}style="display:none"{% endif %}>
+    {% for ep in eps %}
+    <a href="{{ ep.watch_url }}" class="episode-row">
+      <div class="ep-num">{{ ep.title }}</div>
+      <div class="ep-info">
+        <span class="ep-filename">{{ ep.filename }}</span>
+        <span class="ep-size">{{ ep.size_mb }} MB</span>
+      </div>
+      <div class="ep-play">▶</div>
+    </a>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelectorAll('.season-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.season-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      const s = tab.dataset.season;
+      document.querySelectorAll('[data-season-list]').forEach(list => {
+        list.style.display = list.dataset.seasonList === s ? 'flex' : 'none';
+      });
+    });
+  });
+</script>
+{% endblock %}
