@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Minha conta | LUKFLIXPRO{% endblock %}
+{% block content %}
+<style>.account{max-width:440px;margin:120px auto 60px;padding:28px;background:#171717;border:1px solid #333;border-radius:16px;color:white}.account input,.account button{display:block;width:100%;box-sizing:border-box;margin:12px 0;padding:13px;border-radius:8px;border:1px solid #444;background:#252525;color:white;font:inherit}.account button{cursor:pointer;background:#a71930}.account button.secondary{background:#252525}.account p{margin:12px 0;overflow-wrap:anywhere}.account [hidden]{display:none!important}</style>
+<section class="account"><h1>Minha conta</h1><p id="status" role="status">Carregando...</p>
+<div id="guest" hidden><form id="authform"><label for="email">E-mail</label><input id="email" type="email" required autocomplete="email"><label for="password">Senha</label><input id="password" type="password" required minlength="8" autocomplete="current-password"><button type="submit">Entrar</button><button type="button" class="secondary" id="register">Criar conta</button></form><button class="secondary" id="google">Continuar com Google</button><button class="secondary" id="reset">Esqueci minha senha</button></div>
+<div id="member" hidden><p id="identity"></p><p id="plan"></p><a href="/premium">Conhecer planos</a><button id="logout">Sair</button></div>
+<form id="recovery" hidden><label for="newpass">Nova senha</label><input id="newpass" type="password" minlength="8" required autocomplete="new-password"><button>Salvar nova senha</button></form></section>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(async()=>{const url={{ supabase_url|tojson }},key={{ supabase_key|tojson }};const el=id=>document.getElementById(id), msg=t=>el('status').textContent=t;
+if(!url||!key||!window.supabase){msg('Cadastro indisponível: configure o Supabase na hospedagem.');return;}
+const client=window.supabase.createClient(url,key);const redirectTo=location.origin+'/conta';let recovery=false;
+async function refresh(){const {data,error}=await client.auth.getUser();const user=data?.user;el('guest').hidden=!!user||recovery;el('member').hidden=!user||recovery;if(recovery)return;if(!user){msg('Entre ou crie sua conta.');return;}el('identity').textContent=user.email;msg('Você está conectado.');const r=await client.from('profiles').select('plan,premium_until').eq('id',user.id).maybeSingle();el('plan').textContent=r.error||!r.data?'Plano indisponível':r.data.plan==='premium'&&new Date(r.data.premium_until)>new Date()?'Plano Premium — até '+new Date(r.data.premium_until).toLocaleDateString('pt-BR'):'Plano gratuito';}
+async function run(fn,success){try{const {error}=await fn();if(error)throw error;await refresh();if(success)msg(success);}catch(e){msg(e.message||'Não foi possível concluir.');}}
+client.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){recovery=true;el('recovery').hidden=false;el('guest').hidden=true;el('member').hidden=true;msg('Escolha uma nova senha.');}else setTimeout(refresh,0);});
+el('authform').onsubmit=e=>{e.preventDefault();run(()=>client.auth.signInWithPassword({email:el('email').value,password:el('password').value}));};
+el('register').onclick=()=>{if(!el('authform').reportValidity())return;run(()=>client.auth.signUp({email:el('email').value,password:el('password').value,options:{emailRedirectTo:redirectTo}}),'Cadastro solicitado. Confira seu e-mail para confirmar a conta.');};
+el('google').onclick=()=>run(()=>client.auth.signInWithOAuth({provider:'google',options:{redirectTo}}));
+el('reset').onclick=()=>{if(!el('email').reportValidity())return;run(()=>client.auth.resetPasswordForEmail(el('email').value,{redirectTo}),'Se a conta existir, confira seu e-mail.');};
+el('logout').onclick=()=>run(()=>client.auth.signOut());el('recovery').onsubmit=e=>{e.preventDefault();run(async()=>{const r=await client.auth.updateUser({password:el('newpass').value});if(!r.error){recovery=false;el('recovery').hidden=true;}return r;},'Senha atualizada.');};await refresh();})();
+</script>
+{% endblock %}
