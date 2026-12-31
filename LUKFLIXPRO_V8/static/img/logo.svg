@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 72" width="380" height="72" fill="none">
+  <!-- New original geometric icon: sharp abstract forward mark -->
+  <g transform="translate(6, 14)">
+    <!-- Main solid shape -->
+    <path d="M2 8 L28 2 L46 18 L46 36 L28 48 L2 42 Z" fill="#E60023"/>
+    <!-- White accent line (sharp, original) -->
+    <path d="M14 16 L32 14 L32 34 L14 32 Z" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="miter"/>
+  </g>
+
+  <!-- Wordmark LUKFLIXPRO with slight dynamic flow -->
+  <text x="66" y="48"
+        font-family="Arial Black, Helvetica Neue, Arial, sans-serif"
+        font-size="32"
+        font-weight="800"
+        letter-spacing="-1.4">
+    <tspan fill="#FFFFFF">LUKFLIX</tspan><tspan fill="#E60023">PRO</tspan>
+  </text>
+</svg>
