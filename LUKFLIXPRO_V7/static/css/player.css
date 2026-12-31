@@ -1,0 +1,572 @@
+/* ═══════════════════════════════════════════════════════════
+   LUKFLIXPRO — кастомный видеоплеер
+   ═══════════════════════════════════════════════════════════ */
+
+html, body.player-body {
+  margin: 0;
+  height: 100%;
+  background: #000;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.player {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  background: #000;
+  font-family: 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+
+.player.controls-hidden { cursor: none; }
+
+.player-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
+/* ─── Backdrop заставка (постер + блюр) пока видео грузится ─── */
+.player-backdrop {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  filter: blur(30px) brightness(.4);
+  transform: scale(1.15);
+  transition: opacity .6s ease;
+  z-index: 1;
+  pointer-events: none;
+}
+.player.started .player-backdrop { opacity: 0; }
+
+/* ─── Спиннер буферизации ─── */
+.player-spinner {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 15;
+  opacity: 0;
+  transition: opacity .2s ease;
+  pointer-events: none;
+}
+.player-spinner.visible { opacity: 1; }
+
+.spinner-ring {
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  border: 4px solid rgba(255,255,255,.18);
+  border-top-color: var(--red, #e60023);
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ─── Зоны тапа/клика поверх видео ─── */
+.tap-zone {
+  position: absolute;
+  top: 0; bottom: 0;
+  z-index: 5;
+}
+.tap-zone-left   { left: 0; width: 33.33%; }
+.tap-zone-center { left: 33.33%; width: 33.34%; }
+.tap-zone-right  { right: 0; width: 33.33%; }
+
+/* ─── Флэш перемотки ±10с ─── */
+.seek-flash {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%) scale(.8);
+  z-index: 16;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: #fff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .35s ease, transform .35s ease;
+}
+.seek-flash-left  { left: 8%; }
+.seek-flash-right { right: 8%; }
+.seek-flash.show { opacity: 1; transform: translateY(-50%) scale(1); }
+
+.seek-flash-circle {
+  width: 68px; height: 68px;
+  border-radius: 50%;
+  background: rgba(0,0,0,.55);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.seek-flash-icons { display: flex; }
+.seek-flash-label { font-size: 13px; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+
+/* ─── Центральная иконка play/pause вспышкой ─── */
+.center-icon {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%) scale(.7);
+  z-index: 16;
+  width: 84px; height: 84px;
+  border-radius: 50%;
+  background: rgba(0,0,0,.55);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .3s ease, transform .3s ease;
+}
+.center-icon.show {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+  transition: opacity .15s ease, transform .15s ease;
+}
+.center-icon svg { width: 36px; height: 36px; }
+
+/* ─── Верхняя панель ─── */
+.player-top {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  z-index: 20;
+  padding: 22px 32px;
+  background: linear-gradient(to bottom, rgba(0,0,0,.8) 0%, rgba(0,0,0,.4) 60%, transparent 100%);
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  opacity: 1;
+  transition: opacity .35s ease, transform .35s ease;
+}
+.player.controls-hidden .player-top {
+  opacity: 0;
+  transform: translateY(-12px);
+  pointer-events: none;
+}
+
+.player-back {
+  color: #fff;
+  text-decoration: none;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  opacity: .9;
+  flex-shrink: 0;
+  transition: opacity .2s ease;
+}
+.player-back:hover { opacity: 1; }
+
+.player-heading { flex: 1; min-width: 0; }
+
+.player-title {
+  color: #fff;
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 6px rgba(0,0,0,.5);
+}
+
+.player-subtitle {
+  color: var(--text-secondary, #b3b3b3);
+  font-size: 13px;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.player-next-top {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255,255,255,.12);
+  border: none;
+  color: #fff;
+  padding: 9px 16px;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .2s ease;
+}
+.player-next-top:hover { background: rgba(255,255,255,.22); }
+
+/* ─── Toast: продолжение просмотра ─── */
+.resume-toast {
+  position: absolute;
+  top: 90px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-8px);
+  z-index: 25;
+  background: rgba(20,20,20,.92);
+  border: 1px solid var(--border, #333);
+  color: #fff;
+  padding: 10px 18px;
+  border-radius: 6px;
+  font-size: 13.5px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .3s ease, transform .3s ease;
+  box-shadow: 0 8px 24px rgba(0,0,0,.5);
+}
+.resume-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+.resume-toast svg { color: var(--red, #e60023); flex-shrink: 0; width: 18px; height: 18px; }
+
+/* ─── Карточка «Следующая серия» ─── */
+.next-up-card {
+  position: absolute;
+  right: 32px;
+  bottom: 118px;
+  z-index: 22;
+  width: 300px;
+  background: rgba(24,24,24,.97);
+  border: 1px solid var(--border, #333);
+  border-radius: 8px;
+  padding: 18px;
+  box-shadow: 0 12px 32px rgba(0,0,0,.6);
+  opacity: 0;
+  transform: translateY(16px);
+  pointer-events: none;
+  transition: opacity .35s ease, transform .35s ease;
+}
+.next-up-card.show {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.next-up-label {
+  font-size: 12.5px;
+  color: var(--text-secondary, #b3b3b3);
+  margin-bottom: 6px;
+}
+.next-up-label span { color: #fff; font-weight: 600; }
+
+.next-up-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.next-up-bar {
+  height: 3px;
+  background: rgba(255,255,255,.15);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+.next-up-bar-fill {
+  height: 100%;
+  background: var(--red, #e60023);
+  width: 100%;
+  transition: width 1s linear;
+}
+
+.next-up-actions { display: flex; gap: 8px; }
+.next-up-actions button {
+  flex: 1;
+  border: none;
+  border-radius: 4px;
+  padding: 9px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter .2s ease, background .2s ease;
+}
+.next-up-cancel { background: rgba(255,255,255,.12); color: #fff; }
+.next-up-cancel:hover { background: rgba(255,255,255,.22); }
+.next-up-play { background: var(--red, #e60023); color: #fff; }
+.next-up-play:hover { filter: brightness(1.12); }
+
+/* ─── Экран ошибки ─── */
+.player-error {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+  background: rgba(0,0,0,.9);
+  color: #fff;
+  padding: 20px;
+}
+.player-error.show { display: flex; }
+.player-error svg { color: var(--red, #e60023); }
+.player-error h2 { font-size: 18px; font-weight: 600; }
+.player-error p { color: var(--text-secondary, #b3b3b3); font-size: 14px; max-width: 420px; }
+
+/* ─── Нижняя панель управления ─── */
+.player-controls {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  z-index: 20;
+  padding: 46px 32px 22px;
+  background: linear-gradient(to top, rgba(0,0,0,.88) 0%, rgba(0,0,0,.55) 55%, transparent 100%);
+  opacity: 1;
+  transition: opacity .35s ease, transform .35s ease;
+}
+.player.controls-hidden .player-controls {
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+}
+
+/* Тонкая полоска прогресса, видна даже когда панель скрыта */
+.progress-ghost {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 3px;
+  background: rgba(255,255,255,.15);
+  z-index: 19;
+  opacity: 0;
+  transition: opacity .35s ease;
+}
+.player.controls-hidden .progress-ghost { opacity: 1; }
+.progress-ghost-fill { height: 100%; background: var(--red, #e60023); width: 0%; }
+
+.progress-row { margin-bottom: 14px; }
+
+.progress-bar {
+  position: relative;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255,255,255,.22);
+  cursor: pointer;
+  transition: height .12s ease;
+}
+.progress-bar:hover, .progress-bar.dragging { height: 8px; }
+
+.progress-buffered {
+  position: absolute;
+  top: 0; left: 0; height: 100%;
+  width: 0%;
+  background: rgba(255,255,255,.35);
+  border-radius: 3px;
+}
+
+.progress-played {
+  position: absolute;
+  top: 0; left: 0; height: 100%;
+  width: 0%;
+  background: var(--red, #e60023);
+  border-radius: 3px;
+}
+
+.progress-thumb {
+  position: absolute;
+  top: 50%; left: 0%;
+  width: 14px; height: 14px;
+  background: var(--red, #e60023);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  transition: transform .12s ease;
+  box-shadow: 0 1px 4px rgba(0,0,0,.5);
+}
+.progress-bar:hover .progress-thumb,
+.progress-bar.dragging .progress-thumb {
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.progress-tooltip {
+  position: absolute;
+  bottom: 18px;
+  transform: translateX(-50%);
+  background: rgba(0,0,0,.85);
+  color: #fff;
+  font-size: 12.5px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .15s ease;
+}
+.progress-bar:hover .progress-tooltip,
+.progress-bar.dragging .progress-tooltip { opacity: 1; }
+
+.controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.controls-left, .controls-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ctrl-btn {
+  background: transparent;
+  border: none;
+  color: #fff;
+  width: 40px; height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  cursor: pointer;
+  opacity: .92;
+  transition: opacity .2s ease, background .2s ease, transform .15s ease;
+  flex-shrink: 0;
+}
+.ctrl-btn:hover {
+  opacity: 1;
+  background: rgba(255,255,255,.12);
+  transform: scale(1.06);
+}
+.ctrl-btn:active { transform: scale(.94); }
+.ctrl-btn svg { width: 24px; height: 24px; }
+.ctrl-btn.play-btn svg { width: 27px; height: 27px; }
+.ctrl-btn[hidden] { display: none; }
+
+.time-display {
+  font-size: 13.5px;
+  color: #fff;
+  opacity: .9;
+  margin-left: 6px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.time-display .sep { color: var(--text-muted, #808080); margin: 0 3px; }
+
+.volume-group {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.volume-slider {
+  width: 0;
+  opacity: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255,255,255,.28);
+  outline: none;
+  margin-left: 0;
+  cursor: pointer;
+  transition: width .22s ease, opacity .22s ease, margin-left .22s ease;
+  accent-color: var(--red, #e60023);
+}
+.volume-group:hover .volume-slider,
+.volume-group.active .volume-slider {
+  width: 84px;
+  opacity: 1;
+  margin-left: 4px;
+}
+.volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+}
+.volume-slider::-moz-range-thumb {
+  width: 12px; height: 12px;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+}
+
+/* ─── Меню настроек (скорость) ─── */
+.settings-group { position: relative; }
+
+.settings-menu {
+  position: absolute;
+  bottom: 52px;
+  right: 0;
+  min-width: 168px;
+  background: rgba(24,24,24,.97);
+  border: 1px solid var(--border, #333);
+  border-radius: 8px;
+  padding: 8px;
+  box-shadow: 0 12px 28px rgba(0,0,0,.55);
+  opacity: 0;
+  transform: translateY(8px) scale(.97);
+  pointer-events: none;
+  transition: opacity .18s ease, transform .18s ease;
+}
+.settings-menu.open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.settings-section-title {
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  color: var(--text-muted, #808080);
+  padding: 6px 10px 8px;
+}
+
+.speed-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  background: transparent;
+  border: none;
+  color: #fff;
+  font-size: 13.5px;
+  padding: 8px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+  text-align: left;
+  transition: background .15s ease;
+}
+.speed-option:hover { background: rgba(255,255,255,.1); }
+.speed-option.active { color: var(--red, #e60023); font-weight: 600; }
+.speed-option.active::after { content: '✓'; }
+
+/* ─── Респонсив ─── */
+@media (max-width: 720px) {
+  .player-top { padding: 16px 16px; }
+  .player-title { font-size: 15px; }
+  .player-subtitle { font-size: 12px; }
+  .player-next-top span { display: none; }
+  .player-controls { padding: 30px 14px 16px; }
+  .ctrl-btn { width: 36px; height: 36px; }
+  .ctrl-btn svg { width: 21px; height: 21px; }
+  .time-display { font-size: 12px; margin-left: 2px; }
+  .volume-group:hover .volume-slider,
+  .volume-group.active .volume-slider { width: 56px; }
+  .next-up-card { right: 14px; left: 14px; width: auto; bottom: 100px; }
+  .controls-left, .controls-right { gap: 2px; }
+  .seek-flash-circle { width: 54px; height: 54px; }
+}
+
+@media (max-width: 480px) {
+  .time-display { display: none; }
+}
