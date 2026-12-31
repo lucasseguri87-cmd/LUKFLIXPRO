@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}{{ site_name }} — Assista online{% endblock %}
+
+{% block content %}
+  <section class="hero" id="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+      <div class="hero-badge">● LUKZORA</div>
+      <h1 class="hero-title">Seu próximo filme<br>começa aqui</h1>
+      <p class="hero-subtitle">Descubra filmes e séries no LUKFLIXPRO.</p>
+      <div class="hero-actions">
+        <a href="{% if serials | rejectattr("mini") | rejectattr("fruits") | list %}#series{% elif movies %}#movies{% elif serials | selectattr("mini") | list %}#minidramas{% elif serials | selectattr("fruits") | list %}#frutas{% else %}#movies{% endif %}" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>
+          Explorar
+        </a>
+
+      </div>
+    </div>
+  </section>
+
+  <section class="row-section" id="series">
+    <h2 class="row-title">Séries</h2>
+    {% if serials | rejectattr("mini") | rejectattr("fruits") | list %}
+    <div class="row-slider" data-row>
+      <button class="slider-btn prev" aria-label="Anterior">‹</button>
+      <div class="row-track">
+        {% for show in serials if not show.mini and not show.fruits %}
+        <a href="/serial/{{ show.id | urlencode }}" class="card" data-title="{{ show.title | lower }}">
+          <div class="card-poster">
+            <img src="{{ show.poster }}" alt="{{ show.title }}" loading="lazy"
+                 onerror="this.src='/static/img/placeholder-serial.svg'" />
+            <div class="card-overlay">
+              <span class="play-icon">▶</span>
+              <span class="card-meta">{{ show.episodes_count }} ep.{% if show.date %} · {{ show.date }}{% endif %}</span>
+            </div>
+          </div>
+          <div class="card-info">
+            <h3 class="card-title">{{ show.title }}</h3>
+            <span class="card-badge">Séries</span>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+      <button class="slider-btn next" aria-label="Próximo">›</button>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <p>Nenhuma série disponível</p>
+      <p class="empty-hint">Novos conteúdos em breve.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="row-section" id="minidramas">
+    <h2 class="row-title">Minidramas</h2>
+    {% if serials | selectattr("mini") | list %}
+    <div class="row-slider" data-row>
+      <button class="slider-btn prev" aria-label="Anterior">‹</button>
+      <div class="row-track">
+        {% for show in serials if show.mini %}
+        <a href="/serial/{{ show.id | urlencode }}" class="card" data-title="{{ show.title | lower }}">
+          <div class="card-poster">
+            <img src="{{ show.poster }}" alt="{{ show.title }}" loading="lazy"
+                 onerror="this.src='/static/img/placeholder-serial.svg'" />
+            <div class="card-overlay">
+              <span class="play-icon">▶</span>
+              <span class="card-meta">{{ show.episodes_count }} ep.{% if show.date %} · {{ show.date }}{% endif %}</span>
+            </div>
+          </div>
+          <div class="card-info">
+            <h3 class="card-title">{{ show.title }}</h3>
+            <span class="card-badge">Minidramas</span>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+      <button class="slider-btn next" aria-label="Próximo">›</button>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <p>Nenhum minidrama disponível</p>
+      <p class="empty-hint">Novos conteúdos em breve.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="row-section" id="frutas">
+    <h2 class="row-title">Séries de Frutas</h2>
+    {% if serials | selectattr("fruits") | list %}
+    <div class="row-slider" data-row>
+      <button class="slider-btn prev" aria-label="Anterior">‹</button>
+      <div class="row-track">
+        {% for show in serials if show.fruits %}
+        <a href="/serial/{{ show.id | urlencode }}" class="card" data-title="{{ show.title | lower }}">
+          <div class="card-poster">
+            <img src="{{ show.poster }}" alt="{{ show.title }}" loading="lazy"
+                 onerror="this.src='/static/img/placeholder-serial.svg'" />
+            <div class="card-overlay">
+              <span class="play-icon">▶</span>
+              <span class="card-meta">{{ show.episodes_count }} ep.{% if show.date %} · {{ show.date }}{% endif %}</span>
+            </div>
+          </div>
+          <div class="card-info">
+            <h3 class="card-title">{{ show.title }}</h3>
+            <span class="card-badge">Séries de Frutas</span>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+      <button class="slider-btn next" aria-label="Próximo">›</button>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <p>Nenhuma série de frutas disponível</p>
+      <p class="empty-hint">Novos conteúdos em breve.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="row-section" id="movies">
+    <h2 class="row-title">Filmes</h2>
+    {% if movies %}
+    <div class="row-slider" data-row>
+      <button class="slider-btn prev" aria-label="Anterior">‹</button>
+      <div class="row-track">
+        {% for movie in movies %}
+        <a href="{{ movie.watch_url }}" class="card" data-title="{{ movie.title | lower }}">
+          <div class="card-poster">
+            <img src="{{ movie.poster }}" alt="{{ movie.title }}" loading="lazy"
+                 onerror="this.src='/static/img/placeholder-movie.svg'" />
+            <div class="card-overlay">
+              <span class="play-icon">▶</span>
+              <span class="card-meta">{{ movie.date }}</span>
+            </div>
+          </div>
+          <div class="card-info">
+            <h3 class="card-title">{{ movie.title }}</h3>
+            <span class="card-badge movie">Filme</span>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+      <button class="slider-btn next" aria-label="Próximo">›</button>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <p>Nenhum filme disponível</p>
+      <p class="empty-hint">Novos conteúdos em breve.</p>
+    </div>
+    {% endif %}
+  </section>
+
+{% endblock %}
